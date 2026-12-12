@@ -14,6 +14,14 @@ zsh ./test.sh --filter ArchiveConfigurationTests
 | [ArchiveConfigurationTests](../../Tests/ArchiveConfigurationTests.swift) | Параметры форматов и команд, размеры, маски, прогресс, конфликты, история и разрешение путей для сборок и установленной копии |
 | [FileUtilitiesTests](../../Tests/FileUtilitiesTests.swift) | Разрезание и сборка, контрольные суммы, сравнение, комментарии Finder и версии файлов |
 | [ArchiveEngineTests](../../Tests/ArchiveEngineTests.swift) | Целостность, форматы, шифрование, многотомность, распаковка, вложенные архивы, обновление, Benchmark и запуск `.command` |
+| [ApplicationWorkflowTests](../../Tests/ApplicationWorkflowTests.swift), [OperationControlTests](../../Tests/OperationControlTests.swift) | Проверка путей до переноса и управление операцией через подставной драйвер |
+| [ModuleTests](../../Tests/ModuleTests.swift) | Регистрация модуля, запрос с путями, сохранение реестра, проверка манифеста и тайм-аут процесса |
+
+## Превью SwiftUI
+
+Откройте `Package.swift` в Xcode и выберите схему **Arc7zPreviews** с целью запуска **My Mac**. Откройте нужный Swift-файл в `Sources/Presentation` и включите **Editor → Canvas**. Если Canvas приостановлен, нажмите **Resume**.
+
+Схема собирает слой представления в конфигурации Debug и использует встроенный процесс Xcode Previews. В каждом файле представления SwiftUI есть блок `#Preview`. Данные для окон и диалогов задаёт `PreviewFixtures`, а операции проходят через подставные адаптеры. [Конфигурация SwiftPM](../../Package.swift) · [Данные превью](../../Sources/Presentation/PreviewFixtures.swift) · [Руководство Xcode](https://developer.apple.com/documentation/xcode/adding-previews-to-your-interface-files)
 
 ## Проверка универсальной сборки
 

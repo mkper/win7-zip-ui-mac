@@ -57,9 +57,12 @@ build_app() (
         target="$architecture-apple-macosx14.4"
         slice="$scratch/$architecture"
         mkdir -p "$slice"
-        swiftc -parse-as-library -O -target "$target" \
-            -module-cache-path "$build/module-cache" -module-name Arc7z \
-            -o "$slice/Arc7z" ./Sources/*.swift
+        build_args=(--scratch-path "$build/swift-$architecture" --cache-path "$build/cache"
+            --config-path "$build/config" --security-path "$build/security" --manifest-cache none
+            --configuration release --triple "$target" --product Arc7z)
+        swift build "${build_args[@]}"
+        bin_path="$(swift build "${build_args[@]}" --show-bin-path)"
+        cp "$bin_path/Arc7z" "$slice/Arc7z"
         swiftc -target "$target" -module-cache-path "$build/module-cache" -o "$slice/MakeIcon" ./Tools/MakeIcon.swift
     done
 
@@ -84,6 +87,7 @@ build_app() (
 
     mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
     cp ./Info.plist "$bundle/Contents/Info.plist"
+    ditto ./Sources/Localization/Resources "$bundle/Contents/Resources"
     mv "$executable" "$bundle/Contents/MacOS/Arc7z"
     mv "$scratch/AppIcon.icns" "$bundle/Contents/Resources/AppIcon.icns"
     codesign --force --sign - "$bundle"

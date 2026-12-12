@@ -1,6 +1,10 @@
 import Foundation
 import XCTest
-@testable import Arc7zCore
+import Arc7zDomain
+import Arc7zApplication
+@testable import Arc7zInfrastructure
+@testable import Arc7zLocalization
+@testable import Arc7zPresentation
 
 final class ArchiveConfigurationTests: XCTestCase {
     /// Проверяет поиск корня проекта для трёх каталогов сборки, пакета в корне проекта и тестового процесса.
@@ -9,14 +13,14 @@ final class ArchiveConfigurationTests: XCTestCase {
         let project = working.appendingPathComponent(".tmp/example", isDirectory: true)
         for platform in ["macos-arm64", "macos-x86_64", "macos-universal"] {
             let bundle = project.appendingPathComponent("out/bin/\(platform)/Arc7z.app")
-            XCTAssertEqual(ArchiveEngine.projectFolder(for: bundle, workingDirectory: working)?.path, project.path)
+            XCTAssertEqual(ApplicationPaths.projectFolder(for: bundle, workingDirectory: working)?.path, project.path)
         }
         let standalone = project.appendingPathComponent("Arc7z.app")
-        XCTAssertNil(ArchiveEngine.projectFolder(for: standalone, workingDirectory: working))
-        XCTAssertEqual(ArchiveEngine.projectFolder(for: working.appendingPathComponent("Arc7z.app"),
+        XCTAssertNil(ApplicationPaths.projectFolder(for: standalone, workingDirectory: working))
+        XCTAssertEqual(ApplicationPaths.projectFolder(for: working.appendingPathComponent("Arc7z.app"),
                                                    workingDirectory: working)?.path, working.path)
         let xctest = project.appendingPathComponent("Arc7zTests.xctest")
-        XCTAssertEqual(ArchiveEngine.projectFolder(for: xctest, workingDirectory: working)?.path, working.path)
+        XCTAssertEqual(ApplicationPaths.projectFolder(for: xctest, workingDirectory: working)?.path, working.path)
     }
 
     /// Проверяет изоляцию хранилища установленной копии от рабочего каталога проекта.
@@ -24,10 +28,10 @@ final class ArchiveConfigurationTests: XCTestCase {
         let working = URL(filePath: FileManager.default.currentDirectoryPath, directoryHint: .isDirectory)
         let install = working.appendingPathComponent(".tmp/example/Applications/Arc7z.app")
         let support = working.appendingPathComponent(".tmp/example/Library/Application Support", isDirectory: true)
-        let project = ArchiveEngine.projectFolder(for: install, workingDirectory: working)
-        XCTAssertEqual(ArchiveEngine.workFolder(for: project, applicationSupport: support).path,
+        let project = ApplicationPaths.projectFolder(for: install, workingDirectory: working)
+        XCTAssertEqual(ApplicationPaths.workFolder(for: project, applicationSupport: support).path,
                        support.appendingPathComponent("local.arc7z.filemanager").path)
-        XCTAssertEqual(ArchiveEngine.workFolder(for: working, applicationSupport: support).path,
+        XCTAssertEqual(ApplicationPaths.workFolder(for: working, applicationSupport: support).path,
                        working.appendingPathComponent(".tmp/archive-work").path)
     }
 
@@ -36,9 +40,30 @@ final class ArchiveConfigurationTests: XCTestCase {
         for (power, unit) in ["Bytes", "KB", "MB", "GB", "TB", "PB"].enumerated() {
             XCTAssertEqual(FileRow.formattedSize(Int64(1) << (10 * power)), "1\u{00a0}" + unit)
         }
-        XCTAssertEqual(FileRow.formattedSize(1536), "1,5\u{00a0}KB")
+        XCTAssertEqual(FileRow.formattedSize(1536, locale: Locale(identifier: "ru_RU")), "1,5\u{00a0}KB")
+        XCTAssertEqual(FileRow.formattedSize(1536, locale: Locale(identifier: "en_US")), "1.5\u{00a0}KB")
         XCTAssertEqual(FileRow.formattedSize(nil), "—")
         XCTAssertEqual(FileRow.formattedTotalSize([512, 512]), "1\u{00a0}KB")
+    }
+
+    /// Проверяет выбор перевода, форматирование аргументов и резервный язык.
+    func testLocalizationCatalogs() {
+        let russian = L10n.Catalog(language: "ru", locale: Locale(identifier: "ru_RU"))
+        let english = L10n.Catalog(language: "en", locale: Locale(identifier: "en_US"))
+        XCTAssertEqual(russian.text("menu.openArchive"), "Открыть архив…")
+        XCTAssertEqual(english.text("menu.openArchive"), "Open Archive…")
+        XCTAssertEqual(english.text("browser.archivesTested", arguments: [1_234]), "Archives tested: 1,234. No errors found.")
+        XCTAssertEqual(russian.text("file.modificationDate", arguments: ["2026", "12", "11"]), "11.12.2026")
+        XCTAssertEqual(english.text("file.modificationDate", arguments: ["2026", "12", "11"]), "12/11/2026")
+        XCTAssertEqual(L10n.Catalog(language: "unknown").text("menu.openArchive"), russian.text("menu.openArchive"))
+    }
+
+    /// Проверяет чтение старых настроек вида и запись стабильного идентификатора.
+    func testSavedViewModeSurvivesLocalization() throws {
+        let legacy = Data(#"{"viewMode":"Мелкие значки","autoRefresh":false,"toolbar":true,"toolbarLabels":true,"largeButtons":false,"favorites":[],"folderHistory":[]}"#.utf8)
+        let preferences = try JSONDecoder().decode(BrowserPreferences.self, from: legacy)
+        XCTAssertEqual(preferences.viewMode, .smallIcons)
+        XCTAssertEqual(try JSONEncoder().encode(preferences.viewMode), Data(#""smallIcons""#.utf8))
     }
 
     /// Проверяет допустимые последовательности размеров томов, дробные значения и ошибки ввода.

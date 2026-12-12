@@ -43,7 +43,7 @@
 | **Инструменты · комментарии и сравнение файлов** | Файловый менеджер содержит команды для комментариев и сравнения файлов. | Для локальных объектов можно записать комментарий Finder. Комментарии записей архива отображаются в свойствах, если их возвращает движок. Побайтовое сравнение двух локальных файлов показывает первое различие. Изменение комментариев внутри архива недоступно. | Частично | [Windows][win-menu] · [macOS][mac-model] · [Файловые операции][mac-files] |
 | **Инструменты · тест производительности** | Встроенный Benchmark запускается из меню инструментов. | «Тест производительности» запускает `7zz b` и показывает текстовый отчёт движка после завершения. Настройки потоков и дополнительные разрешённые параметры берутся из настроек команд. | Есть | [Windows][win-menu] · [macOS][mac-model] · [Движок][mac-engine] |
 | **Инструменты · параметры команд** | Дополнительные параметры сжатия вводятся в его диалоге. В комплект входит самостоятельная командная строка с более широким набором команд. | Задаются путь к исполняемому файлу и разрешённые дополнительные ключи для отдельных операций, включая вычисление хешей и Benchmark. Набор параметров проверяется при сохранении. | Иначе | [Windows][win-compress] · [Комплект Windows][win-product] · [macOS][mac-settings] |
-| **Настройки · язык и внешний вид** | Выбор языка, параметры файла и оболочки, настройки редактора и вида списка. | Русский интерфейс, светлая и тёмная темы macOS, выбор внешнего редактора, варианта списка, видимости панели и подписей кнопок. Переключателя языка нет. | Частично | [Windows][win-options] · [macOS][mac-settings-view] · [Настройки вида][mac-app] |
+| **Настройки · язык и внешний вид** | Выбор языка, параметры файла и оболочки, настройки редактора и вида списка. | Русский и английский интерфейс с выбором языка приложения через системные настройки. Доступны светлая и тёмная темы macOS, внешний редактор, варианты списка, видимость панели и подписи кнопок. | Есть | [Windows][win-options] · [macOS][mac-settings-view] · [Локализация](../development/localization.md) |
 | **Настройки · управление временными файлами** | Файловый менеджер предоставляет отдельную команду очистки временных файлов. | Промежуточные каталоги операций очищаются после завершения. Отдельная команда удаляет старые каталоги операций. Временные файлы открытых вложенных архивов исключаются из очистки. | Есть | [Windows][win-menu] · [macOS][mac-engine] · [Меню][mac-app] |
 | **Система · интеграция с Проводником или Finder** | Контекстные команды для быстрого создания 7z и ZIP, извлечения, проверки и вычисления хешей, настройка ассоциаций и плагин для Far Manager. | Службы Finder предлагают быстрые 7z и ZIP, создание через диалог, извлечение, проверку, хеши и файлы SHA-256. Приложение запрашивает выбор обработчика для форматов записи через macOS. Доступно перетаскивание. Интеграция Far Manager относится к комплекту Windows. | Иначе | [Windows][win-shell] · [Комплект Windows][win-product] · [macOS][mac-plist] · [Службы][mac-services] |
 | **Система · установка и движок** | Готовые установщики для x86, x64 и ARM64. Движок входит в дистрибутив. | Локальная сборка для macOS 14.4+ с выбором `arm64`, `x86_64`, двух отдельных пакетов через `all` или одного пакета с обеими архитектурами через `universal`. `universal` сохраняет пакет и установочный `.dmg` в `out/bin/macos-universal`. Приложение ищет установленный `7zz`, `7z` или `7za`. | Иначе | [Windows][win-product] · [macOS][mac-build] · [Поиск движка][mac-engine] |
@@ -72,23 +72,23 @@
 [win-shell]: https://github.com/ip7z/7zip/blob/26.06/CPP/7zip/UI/Explorer/ContextMenu.cpp
 [win-options]: https://github.com/ip7z/7zip/blob/26.06/CPP/7zip/UI/FileManager/OptionsDialog.cpp
 [mac-readme]: ../../README.md
-[mac-app]: ../../Sources/Arc7zApp.swift
-[mac-view]: ../../Sources/BrowserView.swift
-[mac-model]: ../../Sources/BrowserModel.swift
-[mac-rows]: ../../Sources/FileBrowser.swift
-[mac-engine]: ../../Sources/ArchiveEngine.swift
-[mac-dialogs]: ../../Sources/Dialogs.swift
-[mac-preview]: ../../Sources/ArchivePreviewView.swift
-[mac-creation]: ../../Sources/ArchiveCreation.swift
-[mac-settings]: ../../Sources/ArchiveSettings.swift
-[mac-settings-view]: ../../Sources/ArchiveSettingsView.swift
-[mac-progress]: ../../Sources/ArchiveProgress.swift
+[mac-app]: ../../Sources/App/Arc7zApp.swift
+[mac-view]: ../../Sources/Presentation/BrowserView.swift
+[mac-model]: ../../Sources/Presentation/BrowserModel.swift
+[mac-rows]: ../../Sources/Presentation/FileRow.swift
+[mac-engine]: ../../Sources/Infrastructure/ArchiveEngine.swift
+[mac-dialogs]: ../../Sources/Presentation/DialogView.swift
+[mac-preview]: ../../Sources/Presentation/ArchivePreviewView.swift
+[mac-creation]: ../../Sources/Domain/ArchiveCreationOptions.swift
+[mac-settings]: ../../Sources/Domain/ArchiveSettings.swift
+[mac-settings-view]: ../../Sources/Presentation/ArchiveSettingsView.swift
+[mac-progress]: ../../Sources/Application/ArchiveProgress.swift
 [mac-build]: ../../build.sh
 [mac-plist]: ../../Info.plist
-[mac-browser-prefs]: ../../Sources/BrowserPreferences.swift
-[mac-conflicts]: ../../Sources/ArchiveConflicts.swift
-[mac-files]: ../../Sources/FileUtilities.swift
-[mac-services]: ../../Sources/FinderServices.swift
+[mac-browser-prefs]: ../../Sources/Domain/BrowserPreferences.swift
+[mac-conflicts]: ../../Sources/Presentation/ArchiveConflicts.swift
+[mac-files]: ../../Sources/Infrastructure/FileUtilities.swift
+[mac-services]: ../../Sources/Presentation/FinderServices.swift
 [mac-test]: ../../test.sh
 [tests-config]: ../../Tests/ArchiveConfigurationTests.swift
 [tests-engine]: ../../Tests/ArchiveEngineTests.swift

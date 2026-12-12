@@ -30,7 +30,7 @@
     <array>
         <dict>
             <key>CFBundleTypeName</key>
-            <string>Архив</string>
+            <string>Archive</string>
             <key>CFBundleTypeRole</key>
             <string>Editor</string>
             <key>LSHandlerRank</key>
@@ -74,56 +74,56 @@
     <key>NSServices</key>
     <array>
         <dict>
-            <key>NSMenuItem</key><dict><key>default</key><string>Добавить в архив 7z…</string></dict>
+            <key>NSMenuItem</key><dict><key>default</key><string>service.add</string></dict>
             <key>NSMessage</key><string>archiveService</string>
             <key>NSUserData</key><string>add</string>
             <key>NSSendFileTypes</key><array><string>public.item</string></array>
             <key>NSRequiredContext</key><dict><key>NSApplicationIdentifier</key><string>com.apple.finder</string></dict>
         </dict>
         <dict>
-            <key>NSMenuItem</key><dict><key>default</key><string>Создать архив 7z</string></dict>
+            <key>NSMenuItem</key><dict><key>default</key><string>service.sevenZip</string></dict>
             <key>NSMessage</key><string>archiveService</string>
             <key>NSUserData</key><string>sevenZip</string>
             <key>NSSendFileTypes</key><array><string>public.item</string></array>
             <key>NSRequiredContext</key><dict><key>NSApplicationIdentifier</key><string>com.apple.finder</string></dict>
         </dict>
         <dict>
-            <key>NSMenuItem</key><dict><key>default</key><string>Создать архив ZIP</string></dict>
+            <key>NSMenuItem</key><dict><key>default</key><string>service.zip</string></dict>
             <key>NSMessage</key><string>archiveService</string>
             <key>NSUserData</key><string>zip</string>
             <key>NSSendFileTypes</key><array><string>public.item</string></array>
             <key>NSRequiredContext</key><dict><key>NSApplicationIdentifier</key><string>com.apple.finder</string></dict>
         </dict>
         <dict>
-            <key>NSMenuItem</key><dict><key>default</key><string>Распаковать через Архиватор 7z</string></dict>
+            <key>NSMenuItem</key><dict><key>default</key><string>service.extract</string></dict>
             <key>NSMessage</key><string>archiveService</string>
             <key>NSUserData</key><string>extract</string>
             <key>NSSendFileTypes</key><array><string>public.data</string></array>
             <key>NSRequiredContext</key><dict><key>NSApplicationIdentifier</key><string>com.apple.finder</string></dict>
         </dict>
         <dict>
-            <key>NSMenuItem</key><dict><key>default</key><string>Проверить в Архиваторе 7z</string></dict>
+            <key>NSMenuItem</key><dict><key>default</key><string>service.test</string></dict>
             <key>NSMessage</key><string>archiveService</string>
             <key>NSUserData</key><string>test</string>
             <key>NSSendFileTypes</key><array><string>public.data</string></array>
             <key>NSRequiredContext</key><dict><key>NSApplicationIdentifier</key><string>com.apple.finder</string></dict>
         </dict>
         <dict>
-            <key>NSMenuItem</key><dict><key>default</key><string>Вычислить контрольные суммы в Архиваторе 7z</string></dict>
+            <key>NSMenuItem</key><dict><key>default</key><string>service.hash</string></dict>
             <key>NSMessage</key><string>archiveService</string>
             <key>NSUserData</key><string>hash</string>
             <key>NSSendFileTypes</key><array><string>public.item</string></array>
             <key>NSRequiredContext</key><dict><key>NSApplicationIdentifier</key><string>com.apple.finder</string></dict>
         </dict>
         <dict>
-            <key>NSMenuItem</key><dict><key>default</key><string>Создать файл SHA-256 в Архиваторе 7z</string></dict>
+            <key>NSMenuItem</key><dict><key>default</key><string>service.makeChecksum</string></dict>
             <key>NSMessage</key><string>archiveService</string>
             <key>NSUserData</key><string>makeChecksum</string>
             <key>NSSendFileTypes</key><array><string>public.data</string></array>
             <key>NSRequiredContext</key><dict><key>NSApplicationIdentifier</key><string>com.apple.finder</string></dict>
         </dict>
         <dict>
-            <key>NSMenuItem</key><dict><key>default</key><string>Проверить файл SHA-256 в Архиваторе 7z</string></dict>
+            <key>NSMenuItem</key><dict><key>default</key><string>service.verifyChecksum</string></dict>
             <key>NSMessage</key><string>archiveService</string>
             <key>NSUserData</key><string>verifyChecksum</string>
             <key>NSSendFileTypes</key><array><string>public.data</string></array>

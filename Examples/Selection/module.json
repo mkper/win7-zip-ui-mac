@@ -1,0 +1,9 @@
+{
+  "apiVersion": 1,
+  "id": "example.selection",
+  "title": "Selection",
+  "executable": "report.py",
+  "commands": [
+    { "id": "list", "title": "List Selected Paths" }
+  ]
+}

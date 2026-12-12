@@ -1,12 +1,16 @@
 import Foundation
 import XCTest
-@testable import Arc7zCore
+import Arc7zDomain
+import Arc7zApplication
+@testable import Arc7zInfrastructure
 
 final class ArchiveEngineTests: FilesystemTestCase {
+    private var engine: ArchiveEngine!
     /// Подготавливает локальные файлы теста и пропускает интеграционный сценарий при отсутствии движка.
     override func setUpWithError() throws {
         try super.setUpWithError()
-        try XCTSkipUnless(ArchiveEngine.executable(for: ArchiveSettings()) != nil, "Suite requires 7zz")
+        engine = ArchiveEngine(workspace: workspace, files: files, configuration: SevenZipConfiguration())
+        try XCTSkipUnless(engine.executable(for: ArchiveSettings()) != nil, "Suite requires 7zz")
     }
 
     /// Создаёт архив из тестовых файлов, проверяет целостность и возвращает его индекс.
@@ -14,12 +18,12 @@ final class ArchiveEngineTests: FilesystemTestCase {
                        options: ArchiveCreationOptions? = nil, password: String = "") throws -> ArchiveListing {
         let output = work.appendingPathComponent(UUID().uuidString).appendingPathExtension(format.rawValue)
         let control = OperationControl()
-        let archive = try ArchiveEngine.create(source: source, names: names, output: output,
+        let archive = try engine.create(source: source, names: names, output: output,
                                                options: options ?? .init(format: format, compression: .normal,
                                                                         hideNames: false, solid: false),
                                                password: password, control: control)
-        try ArchiveEngine.test(archive, password: password, control: control)
-        return try ArchiveEngine.read(archive, password: password, control: control)
+        try engine.test(archive, password: password, control: control)
+        return try engine.read(archive, password: password, control: control)
     }
 
     /// Проверяет создание и чтение всех форматов записи, включая распаковку однофайловых потоков.
@@ -31,10 +35,10 @@ final class ArchiveEngineTests: FilesystemTestCase {
             XCTAssertFalse(listing.entries.isEmpty, format.rawValue)
             if format.singleFile {
                 let entry = try XCTUnwrap(listing.entries.first)
-                XCTAssertEqual(try ArchiveEngine.preview(listing.archive, path: entry.path, password: nil,
+                XCTAssertEqual(try engine.preview(listing.archive, path: entry.path, password: nil,
                                                          control: OperationControl()).data, Data(sample.utf8))
                 let destination = try directory(format.rawValue)
-                _ = try ArchiveEngine.extract(listing, paths: [entry.path], to: destination, policy: .skip,
+                _ = try engine.extract(listing, paths: [entry.path], to: destination, policy: .skip,
                                               password: nil, control: OperationControl())
                 XCTAssertEqual(try String(contentsOf: destination.appendingPathComponent(entry.path), encoding: .utf8), sample)
             }
@@ -48,7 +52,7 @@ final class ArchiveEngineTests: FilesystemTestCase {
                                              encryption: .zipCrypto)
         let listing = try build(.zip, source: work, names: ["name.txt"], options: options, password: "test123")
         XCTAssertTrue(listing.entries.first?.method?.contains("ZipCrypto") == true)
-        let preview = try ArchiveEngine.preview(listing.archive, path: "name.txt", password: "test123",
+        let preview = try engine.preview(listing.archive, path: "name.txt", password: "test123",
                                                 control: OperationControl())
         XCTAssertEqual(preview.data, Data("private".utf8))
     }
@@ -59,15 +63,15 @@ final class ArchiveEngineTests: FilesystemTestCase {
         _ = try file("file.txt", text: "contents", in: folder)
         let listing = try build(.sevenZip, source: work, names: ["outer"])
         let flat = try directory("flat")
-        _ = try ArchiveEngine.extract(listing, paths: [], to: flat, policy: .skip, pathMode: .flat,
+        _ = try engine.extract(listing, paths: [], to: flat, policy: .skip, pathMode: .flat,
                                       password: nil, control: OperationControl())
-        XCTAssertTrue(ArchiveEngine.itemExists(flat.appendingPathComponent("file.txt")))
-        XCTAssertFalse(ArchiveEngine.itemExists(flat.appendingPathComponent("outer")))
+        XCTAssertTrue(files.itemExists(flat.appendingPathComponent("file.txt")))
+        XCTAssertFalse(files.itemExists(flat.appendingPathComponent("outer")))
         let destination = try directory("other/outer")
-        _ = try ArchiveEngine.extract(listing, paths: [], to: destination, policy: .skip, eliminateRoot: true,
+        _ = try engine.extract(listing, paths: [], to: destination, policy: .skip, eliminateRoot: true,
                                       password: nil, control: OperationControl())
-        XCTAssertTrue(ArchiveEngine.itemExists(destination.appendingPathComponent("file.txt")))
-        XCTAssertFalse(ArchiveEngine.itemExists(destination.appendingPathComponent("outer")))
+        XCTAssertTrue(files.itemExists(destination.appendingPathComponent("file.txt")))
+        XCTAssertFalse(files.itemExists(destination.appendingPathComponent("outer")))
     }
 
     /// Проверяет сохранение обеих версий при переименовании существующего файла по запросу.
@@ -77,7 +81,7 @@ final class ArchiveEngineTests: FilesystemTestCase {
         let dest = try directory("destination")
         let existing = try file("file.txt", text: "old", in: dest)
         let control = OperationControl(resolveConflict: { _ in .renameExisting })
-        _ = try ArchiveEngine.extract(listing, paths: [], to: dest, policy: .ask, password: nil, control: control)
+        _ = try engine.extract(listing, paths: [], to: dest, policy: .ask, password: nil, control: control)
         XCTAssertEqual(try String(contentsOf: existing, encoding: .utf8), "new")
         XCTAssertEqual(try String(contentsOf: dest.appendingPathComponent("file (2).txt"), encoding: .utf8), "old")
     }
@@ -87,11 +91,11 @@ final class ArchiveEngineTests: FilesystemTestCase {
         _ = try file("doc.txt", text: "nested")
         let inner = try build(.zip, source: work, names: ["doc.txt"])
         let outer = try build(.sevenZip, source: work, names: [inner.archive.lastPathComponent])
-        let extracted = try ArchiveEngine.materialize(outer, path: inner.archive.lastPathComponent,
+        let extracted = try engine.materialize(outer, path: inner.archive.lastPathComponent,
                                                       password: nil, control: OperationControl())
-        let job = try XCTUnwrap(ArchiveEngine.jobFolder(containing: extracted))
+        let job = try XCTUnwrap(workspace.jobFolder(containing: extracted))
         defer { try? FileManager.default.removeItem(at: job) }
-        let opened = try ArchiveEngine.read(extracted, password: nil, control: OperationControl())
+        let opened = try engine.read(extracted, password: nil, control: OperationControl())
         XCTAssertEqual(opened.entries.map(\.path), ["doc.txt"])
     }
 
@@ -103,10 +107,10 @@ final class ArchiveEngineTests: FilesystemTestCase {
         try Data("updated".utf8).write(to: original)
         try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(5)], ofItemAtPath: original.path)
         _ = try file("new.txt", text: "new", in: input)
-        let changed = try ArchiveEngine.add(source: input, names: ["old.txt", "new.txt"], listing: listing, prefix: "",
+        let changed = try engine.add(source: input, names: ["old.txt", "new.txt"], listing: listing, prefix: "",
                                             password: nil, mode: .freshen, control: OperationControl())
         XCTAssertEqual(changed.entries.map(\.path), ["old.txt"])
-        let preview = try ArchiveEngine.preview(changed.archive, path: "old.txt", password: nil, control: OperationControl())
+        let preview = try engine.preview(changed.archive, path: "old.txt", password: nil, control: OperationControl())
         XCTAssertEqual(preview.data, Data("updated".utf8))
     }
 
@@ -120,11 +124,11 @@ final class ArchiveEngineTests: FilesystemTestCase {
         let replacement = try directory("replacement")
         _ = try file("included.txt", text: "new content", in: replacement)
 
-        let updated = try ArchiveEngine.add(source: replacement, names: ["included.txt"], listing: listing,
+        let updated = try engine.add(source: replacement, names: ["included.txt"], listing: listing,
                                             prefix: "sub", password: nil, mode: .synchronize, control: OperationControl())
         XCTAssertEqual(Set(updated.entries.map(\.path)), ["outside.txt", "sub", "sub/included.txt"])
 
-        let rootUpdated = try ArchiveEngine.add(source: replacement, names: ["included.txt"], listing: updated,
+        let rootUpdated = try engine.add(source: replacement, names: ["included.txt"], listing: updated,
                                                 prefix: "", password: nil, mode: .synchronize, control: OperationControl())
         XCTAssertEqual(rootUpdated.entries.map(\.path), ["included.txt"])
     }
@@ -146,14 +150,14 @@ final class ArchiveEngineTests: FilesystemTestCase {
     /// Сравнивает SHA-256, полученный от движка, с известным значением.
     func testEngineHashUsesRequestedAlgorithm() throws {
         _ = try file("abc.txt", text: "abc")
-        let result = try ArchiveEngine.hash(source: work, names: ["abc.txt"], method: .sha256, control: OperationControl())
+        let result = try engine.hash(source: work, names: ["abc.txt"], method: .sha256, control: OperationControl())
         XCTAssertTrue(result.lowercased().contains("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))
     }
 
     /// Проверяет наличие результатов сжатия и распаковки в отчёте производительности.
     func testBenchmarkReturnsCompressionAndDecompressionReport() throws {
         let control = OperationControl(settings: ArchiveSettings(threadCount: 1))
-        let report = try ArchiveEngine.benchmark(control: control)
+        let report = try engine.benchmark(control: control)
         XCTAssertTrue(report.contains("Compressing"))
         XCTAssertTrue(report.contains("Decompressing"))
         XCTAssertTrue(report.contains("Tot:"))
@@ -165,7 +169,7 @@ final class ArchiveEngineTests: FilesystemTestCase {
         for format in [ArchiveFormat.tar, .wim] {
             let listing = try build(format, source: work, names: ["before.txt"])
             XCTAssertTrue(listing.canModify, format.rawValue)
-            let updated = try ArchiveEngine.change(.rename, listing: listing, names: ["before.txt", "after.txt"],
+            let updated = try engine.change(.rename, listing: listing, names: ["before.txt", "after.txt"],
                                                    password: nil, control: OperationControl())
             XCTAssertEqual(updated.entries.map(\.path), ["after.txt"])
         }
@@ -178,9 +182,9 @@ final class ArchiveEngineTests: FilesystemTestCase {
                                                    withDestinationPath: "file.txt")
         let listing = try build(.sevenZip, source: work, names: ["ref", "file.txt"])
         let destination = try directory("out")
-        XCTAssertThrowsError(try ArchiveEngine.extract(listing, paths: [], to: destination, policy: .skip,
+        XCTAssertThrowsError(try engine.extract(listing, paths: [], to: destination, policy: .skip,
                                                        password: nil, control: OperationControl()))
-        _ = try ArchiveEngine.extract(listing, paths: [], to: destination, policy: .skip, restoreLinks: true,
+        _ = try engine.extract(listing, paths: [], to: destination, policy: .skip, restoreLinks: true,
                                       password: nil, control: OperationControl())
         XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(atPath: destination.appendingPathComponent("ref").path),
                        "file.txt")
@@ -192,7 +196,7 @@ final class ArchiveEngineTests: FilesystemTestCase {
         let target = work.appendingPathComponent("Example archive.command")
         let options = ArchiveCreationOptions(format: .sevenZip, compression: .normal, hideNames: false, solid: false,
                                              selfExtracting: true)
-        _ = try ArchiveEngine.create(source: work, names: ["file.txt"], output: target, options: options,
+        _ = try engine.create(source: work, names: ["file.txt"], output: target, options: options,
                                      password: "", control: OperationControl())
         XCTAssertTrue(FileManager.default.isExecutableFile(atPath: target.path))
         let destination = try directory("chosen folder")

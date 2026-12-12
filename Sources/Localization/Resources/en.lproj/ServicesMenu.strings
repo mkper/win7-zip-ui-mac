@@ -1,0 +1,8 @@
+"service.add" = "Add to 7z Archive…";
+"service.sevenZip" = "Create 7z Archive";
+"service.zip" = "Create ZIP Archive";
+"service.extract" = "Extract with 7z Archiver";
+"service.test" = "Test with 7z Archiver";
+"service.hash" = "Calculate Checksums with 7z Archiver";
+"service.makeChecksum" = "Create SHA-256 File with 7z Archiver";
+"service.verifyChecksum" = "Verify SHA-256 File with 7z Archiver";
