@@ -1,0 +1,34 @@
+name: Pull Request Tests
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Swift tests
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install 7-Zip
+        run: brew install sevenzip
+
+      - name: Run unit and integration tests
+        run: |
+          export SEVEN_ZIP_BINARY="$(brew --prefix sevenzip)/bin/7zz"
+          "$SEVEN_ZIP_BINARY" i > /dev/null
+          zsh ./test.sh

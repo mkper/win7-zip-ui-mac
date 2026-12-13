@@ -9,6 +9,8 @@ zsh ./test.sh --filter ArchiveConfigurationTests
 
 Скрипт передаёт параметры в `swift test`. SwiftPM использует кэш и рабочие файлы в `.tmp/tests`. Для интеграционных тестов нужен доступный движок 7‑Zip. При его отсутствии пропускаются сценарии, которые запускают движок. [Скрипт тестов](../../test.sh) · [Цели SwiftPM](../../Package.swift)
 
+GitHub Actions запускает **Pull Request Tests** при открытии или повторном открытии pull request в `main` и при добавлении коммитов в него. Проверка **Swift tests** устанавливает 7‑Zip и запускает модульные и интеграционные тесты на macOS. [Конфигурация проверки](../../.github/workflows/pull-request-tests.yml)
+
 | Набор | Покрытие |
 | --- | --- |
 | [ArchiveConfigurationTests](../../Tests/ArchiveConfigurationTests.swift) | Параметры форматов и команд, размеры, маски, прогресс, конфликты, история и разрешение путей для сборок и установленной копии |
