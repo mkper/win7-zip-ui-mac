@@ -37,7 +37,8 @@ jobs:
           image="$release_dir/Архиватор 7z.dmg"
           executable="$app/Contents/MacOS/Arc7z"
           if [[ "$ARCH" == universal ]]; then
-            lipo "$executable" -verify_arch arm64 x86_64
+            lipo "$executable" -verify_arch arm64
+            lipo "$executable" -verify_arch x86_64
           else
             test "$(lipo -archs "$executable")" = "$ARCH"
           fi
