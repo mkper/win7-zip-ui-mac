@@ -3,42 +3,79 @@ name: macOS Release Build
 on:
   push:
     branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Universal release
+    name: macOS ${{ matrix.arch }} release
     runs-on: xcode-27
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x86_64, universal]
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      ARCH: ${{ matrix.arch }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Build universal app and DMG
-        run: zsh ./build.sh universal
+      - name: Build app and DMG
+        run: zsh ./build.sh "$ARCH"
 
       - name: Verify and package release
         run: |
-          release_dir=./out/bin/macos-universal
+          set -euo pipefail
+          release_dir="./out/bin/macos-$ARCH"
           app="$release_dir/Архиватор 7z.app"
           image="$release_dir/Архиватор 7z.dmg"
-          lipo "$app/Contents/MacOS/Arc7z" -verify_arch arm64
-          lipo "$app/Contents/MacOS/Arc7z" -verify_arch x86_64
+          executable="$app/Contents/MacOS/Arc7z"
+          if [[ "$ARCH" == universal ]]; then
+            lipo "$executable" -verify_arch arm64 x86_64
+          else
+            test "$(lipo -archs "$executable")" = "$ARCH"
+          fi
           codesign --verify --strict --all-architectures "$app"
           hdiutil verify "$image"
-          ditto -c -k --sequesterRsrc --keepParent "$app" "$app.zip"
+          mkdir -p dist
+          cp "$image" "dist/Arc7z-macos-$ARCH.dmg"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "dist/Arc7z-macos-$ARCH.app.zip"
+          (cd dist && shasum -a 256 "Arc7z-macos-$ARCH.dmg" "Arc7z-macos-$ARCH.app.zip" > "Arc7z-macos-$ARCH.sha256")
 
       - name: Upload macOS release artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Arc7z-macos-universal
-          path: |
-            out/bin/macos-universal/Архиватор 7z.dmg
-            out/bin/macos-universal/Архиватор 7z.app.zip
+          name: Arc7z-macos-${{ matrix.arch }}
+          path: dist/
           if-no-files-found: error
           compression-level: 0
+
+  publish:
+    name: Publish GitHub release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download and verify all release assets
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'Arc7z-macos-*' --dir release
+          for arch in arm64 x86_64 universal; do
+            (cd "release/Arc7z-macos-$arch" && sha256sum -c "Arc7z-macos-$arch.sha256")
+          done
+
+      - name: Create tagged release
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes release/Arc7z-macos-*/*

@@ -91,19 +91,15 @@ build_app() (
     mv "$executable" "$bundle/Contents/MacOS/Arc7z"
     mv "$scratch/AppIcon.icns" "$bundle/Contents/Resources/AppIcon.icns"
     codesign --force --sign - "$bundle"
-    if [[ "$platform" == macos-universal ]]; then
-        image="$scratch/Архиватор 7z.dmg"
-        create_install_image "$bundle" "$image" "$scratch/image"
-    fi
+    image="$scratch/Архиватор 7z.dmg"
+    create_install_image "$bundle" "$image" "$scratch/image"
 
     mkdir -p "$output"
     ditto "$bundle" "$output/${bundle:t}"
     mv "$make_icon" "$output/MakeIcon"
     printf '%s\n' "$output/${bundle:t}"
-    if [[ "$platform" == macos-universal ]]; then
-        mv "$image" "$output/${image:t}"
-        printf '%s\n' "$output/${image:t}"
-    fi
+    mv "$image" "$output/${image:t}"
+    printf '%s\n' "$output/${image:t}"
 )
 
 if [[ "$requested" == universal ]]; then
